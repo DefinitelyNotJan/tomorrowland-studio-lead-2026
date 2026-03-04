@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Jan Lönnqvist · Studio Lead · WeAreOne.world</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+    --pink:   #FF006E;
+    --purple: #8338EC;
+    --blue:   #3A86FF;
+    --teal:   #06FFB4;
+    --yellow: #FFBE0B;
+    --orange: #FB5607;
+    --bg:     #050507;
+    --txt:    rgba(255,255,255,0.94);
+    --dim:    rgba(255,255,255,0.52);
+    --mut:    rgba(255,255,255,0.24);
+    --bdr:    rgba(255,255,255,0.09);
+    --panel:  rgba(5,5,7,0.80);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+    background: var(--bg);
+    font-family: 'Inter', -apple-system, sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+    -webkit-font-smoothing: antialiased;
+}
+#scroll-spacer { height: 1300vh; }
+canvas#plasma {
+    position: fixed; inset: 0; z-index: 1;
+    width: 100%; height: 100%;
+}
+
+/* CURSOR */
+.cur {
+    position: fixed; width: 18px; height: 18px;
+    border: 1.5px solid rgba(255,255,255,0.45); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width .22s, height .22s, border-color .22s;
+    mix-blend-mode: difference;
+}
+.cur.hv { width: 46px; height: 46px; border-color: var(--pink); }
+.cur-dot {
+    position: fixed; width: 4px; height: 4px;
+    background: var(--pink); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+}
+
+/* LOADER */
+#loader {
+    position: fixed; inset: 0; background: var(--bg); z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: opacity .9s ease, visibility .9s;
+}
+#loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.lo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 8vw, 72px);
+    letter-spacing: .12em;
+    background: linear-gradient(90deg, var(--pink) 0%, var(--purple) 25%, var(--blue) 50%, var(--teal) 75%, var(--yellow) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 2.2s linear infinite;
+    margin-bottom: 10px;
+}
+@keyframes shimmer { to { background-position: 200% center; } }
+.lo-sub {
+    font-size: 8.5px; letter-spacing: .40em; text-transform: uppercase;
+    color: var(--mut); margin-bottom: 32px;
+}
+.lo-bar { width: 130px; height: 1px; background: rgba(255,255,255,0.07); }
+.lo-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--pink), var(--purple), var(--teal)); animation: loFill 2.4s ease-in-out forwards; }
+@keyframes loFill { to { width: 100%; } }
+
+/* PROGRESS BAR */
+.pbar { position: fixed; top: 0; left: 0; height: 1.5px; z-index: 200; width: 0%; background: linear-gradient(90deg, var(--pink), var(--purple), var(--blue), var(--teal)); transition: width .1s; }
+
+/* NAV */
+nav {
+    position: fixed; top: 0; left: 0; right: 0; padding: 22px 46px;
+    display: flex; justify-content: space-between; align-items: center; z-index: 100;
+}
+.nav-mark {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px; letter-spacing: .22em; color: rgba(255,255,255,0.72);
+}
+.nav-status {
+    font-size: 8.5px; font-weight: 500; letter-spacing: .28em; text-transform: uppercase;
+    color: var(--mut); display: flex; align-items: center; gap: 10px;
+}
+.live-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--pink);
+    animation: livePulse 1.6s ease-in-out infinite;
+}
+@keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.6)} }
+
+/* CORNERS */
+.corners { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.corner {
+    position: absolute; width: 13px; height: 13px;
+    border-color: rgba(255,255,255,0.10); border-style: solid; border-width: 0;
+}
+.corner.tl { top: 18px; left: 18px; border-top-width: 1px; border-left-width: 1px; }
+.corner.tr { top: 18px; right: 18px; border-top-width: 1px; border-right-width: 1px; }
+.corner.bl { bottom: 18px; left: 18px; border-bottom-width: 1px; border-left-width: 1px; }
+.corner.br { bottom: 18px; right: 18px; border-bottom-width: 1px; border-right-width: 1px; }
+
+/* BPM METER */
+.bpm-meter {
+    position: fixed; right: 42px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 7px; z-index: 100;
+}
+.bpm-lbl {
+    font-size: 7px; letter-spacing: .30em; text-transform: uppercase;
+    color: var(--mut); writing-mode: vertical-rl; transform: rotate(180deg);
+}
+.bpm-track {
+    width: 1px; height: 18vh; background: rgba(255,255,255,0.06);
+    position: relative; overflow: hidden;
+}
+.bpm-fill {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+    background: linear-gradient(to top, var(--pink), var(--purple), var(--blue));
+    transition: height .2s;
+}
+.bpm-val {
+    font-size: 8px; font-weight: 500; letter-spacing: .06em;
+    color: var(--mut); font-variant-numeric: tabular-nums;
+}
+.bpm-val span { color: var(--teal); font-weight: 600; }
+
+/* SET COUNTER */
+.set-ctr {
+    position: fixed; left: 42px; bottom: 42px;
+    font-size: 9px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--mut); z-index: 100;
+}
+.set-ctr .n { color: var(--pink); margin-right: 8px; font-weight: 600; }
+
+/* SCROLL HINT */
+.scroll-hint {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%);
+    font-size: 7.5px; font-weight: 500; letter-spacing: .28em; text-transform: uppercase;
+    color: var(--mut); z-index: 100;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    opacity: 1; transition: opacity .5s;
+}
+.scroll-hint.hidden { opacity: 0; }
+.scroll-line {
+    width: 1px; height: 24px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0.6), transparent);
+    animation: spulse 2s infinite;
+}
+@keyframes spulse { 0%,100%{opacity:.18;transform:scaleY(.4)} 50%{opacity:1;transform:scaleY(1)} }
+
+/* ZONES */
+.zone {
+    position: fixed; z-index: 50; pointer-events: none; opacity: 0;
+    transition: opacity .7s ease, transform .65s cubic-bezier(.16,1,.3,1);
+}
+.zone.active { opacity: 1; pointer-events: auto; }
+
+/* HERO */
+.zone-hero { bottom: 11vh; left: 6vw; max-width: 700px; transform: translateY(30px); }
+.zone-hero.active { transform: translateY(0); }
+.hero-eyebrow {
+    font-size: 8.5px; font-weight: 600; letter-spacing: .38em; text-transform: uppercase;
+    color: var(--pink); margin-bottom: 20px;
+    display: flex; align-items: center; gap: 13px;
+}
+.hero-eyebrow::before { content: ''; width: 26px; height: 1px; background: var(--pink); }
+.hero-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 14vw, 164px);
+    line-height: .88; letter-spacing: .04em;
+    margin-bottom: 26px;
+}
+.hero-name .solid { color: #fff; display: block; }
+.hero-name .ghost {
+    -webkit-text-stroke: 1.5px rgba(255,255,255,0.22);
+    -webkit-text-fill-color: transparent;
+    display: block;
+}
+.hero-desc { font-size: 13px; color: var(--dim); line-height: 1.84; max-width: 500px; }
+.hero-desc strong { color: #fff; font-weight: 500; }
+
+/* SIDE panels */
+.zone-side {
+    top: 50%; max-width: 430px; padding: 32px 36px;
+    background: var(--panel); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--bdr);
+}
+.zone-side.L { left: 6vw; transform: translateY(-50%) translateX(-52px); }
+.zone-side.L.active { transform: translateY(-50%) translateX(0); }
+.zone-side.R { right: 6vw; text-align: right; transform: translateY(-50%) translateX(52px); }
+.zone-side.R.active { transform: translateY(-50%) translateX(0); }
+
+.stage-lbl {
+    font-size: 7.5px; font-weight: 600; letter-spacing: .34em; text-transform: uppercase;
+    margin-bottom: 7px; display: flex; align-items: center; gap: 8px;
+}
+.zone-side.R .stage-lbl { justify-content: flex-end; }
+.stage-lbl::before { content: ''; width: 14px; height: 1px; }
+.stage-lbl.pk { color: var(--pink); } .stage-lbl.pk::before { background: var(--pink); }
+.stage-lbl.te { color: var(--teal); } .stage-lbl.te::before { background: var(--teal); }
+.stage-lbl.yw { color: var(--yellow); } .stage-lbl.yw::before { background: var(--yellow); }
+.stage-lbl.bl { color: var(--blue); } .stage-lbl.bl::before { background: var(--blue); }
+.stage-lbl.or { color: var(--orange); } .stage-lbl.or::before { background: var(--orange); }
+
+.z-period { font-size: 9px; color: var(--mut); letter-spacing: .04em; margin-bottom: 5px; }
+.z-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 5vw, 60px);
+    line-height: .94; letter-spacing: .04em;
+    margin-bottom: 16px; color: #fff;
+}
+.z-body { font-size: 13px; color: var(--dim); line-height: 1.84; }
+.z-body .hl { color: #fff; font-weight: 500; }
+.z-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 18px; }
+.zone-side.R .z-tags { justify-content: flex-end; }
+.tag {
+    padding: 5px 10px; font-size: 8px; letter-spacing: .06em;
+    border: 1px solid var(--bdr); color: var(--mut);
+}
+.tag.pk { border-color: rgba(255,0,110,.38); color: var(--pink); }
+.tag.te { border-color: rgba(6,255,180,.38); color: var(--teal); }
+.tag.yw { border-color: rgba(255,190,11,.38); color: var(--yellow); }
+.tag.bl { border-color: rgba(58,134,255,.38); color: var(--blue); }
+.tag.or { border-color: rgba(251,86,7,.38); color: var(--orange); }
+
+/* LINEUP — festival poster */
+.zone-lineup {
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%) translateY(28px);
+    text-align: center; max-width: 720px;
+    padding: 48px 56px;
+    background: var(--panel); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--bdr);
+}
+.zone-lineup.active { transform: translate(-50%,-50%) translateY(0); }
+
+.lineup-hdr {
+    font-size: 7.5px; font-weight: 600; letter-spacing: .46em; text-transform: uppercase;
+    color: var(--mut); margin-bottom: 30px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+}
+.lineup-hdr::before, .lineup-hdr::after { content: ''; flex: 1; height: 1px; background: var(--bdr); }
+.lineup-row {
+    display: flex; justify-content: center; align-items: baseline;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 8px;
+}
+.act {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: .06em; line-height: 1; white-space: nowrap; color: #fff;
+}
+.act.xl { font-size: clamp(40px, 6vw, 66px); }
+.act.lg { font-size: clamp(30px, 4.2vw, 48px); opacity: .80; }
+.act.md { font-size: clamp(21px, 3vw, 34px); opacity: .62; color: var(--dim); }
+.act.sm { font-size: clamp(14px, 2vw, 22px); opacity: .45; color: var(--mut); }
+.lineup-div {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin: 14px 0 12px;
+    font-size: 7.5px; letter-spacing: .32em; text-transform: uppercase; color: var(--mut);
+}
+.lineup-div::before, .lineup-div::after { content: ''; flex: 0 0 20px; height: 1px; background: var(--bdr); }
+
+/* WHY zone */
+.zone-why {
+    top: 50%; left: 6vw; max-width: 530px;
+    transform: translateY(-50%) translateX(-52px);
+    padding: 38px 42px;
+    background: var(--panel); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--bdr);
+}
+.zone-why.active { transform: translateY(-50%) translateX(0); }
+
+/* CTA */
+.zone-cta {
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%) translateY(28px);
+    text-align: center; max-width: 560px;
+    padding: 52px 56px;
+    background: var(--panel); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+    border: 1px solid var(--bdr);
+}
+.zone-cta.active { transform: translate(-50%,-50%) translateY(0); }
+.cta-eyebrow {
+    font-size: 8.5px; font-weight: 600; letter-spacing: .38em; text-transform: uppercase;
+    color: var(--pink); margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.cta-eyebrow::before, .cta-eyebrow::after { content: ''; flex: 0 0 16px; height: 1px; background: var(--pink); opacity: .5; }
+.cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 9vw, 96px);
+    line-height: .90; letter-spacing: .05em; color: #fff;
+    margin-bottom: 18px;
+}
+.cta-body { font-size: 13px; color: var(--dim); line-height: 1.76; margin-bottom: 32px; }
+.cta-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn {
+    padding: 13px 30px; font-size: 8.5px; font-weight: 600; font-family: inherit;
+    letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: none; transition: all .3s;
+}
+.btn-p { background: var(--pink); color: #fff; border: 1px solid var(--pink); }
+.btn-p:hover { background: #cc005a; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,0,110,.38); }
+.btn-s { background: transparent; color: var(--dim); border: 1px solid var(--bdr); }
+.btn-s:hover { border-color: rgba(255,255,255,.28); color: #fff; }
+
+/* MOBILE */
+@media (max-width:768px) {
+    body { cursor: auto; }
+    .cur, .cur-dot { display: none; }
+    nav { padding: 15px 20px; }
+    .bpm-meter { display: none; }
+    .zone-side { max-width: 88vw; padding: 22px 24px; }
+    .zone-side.L { left: 5vw; right: 5vw; transform: translateY(-50%) translateX(-40px); }
+    .zone-side.L.active { transform: translateY(-50%) translateX(0); }
+    .zone-side.R { left: 5vw; right: 5vw; transform: translateY(-50%) translateX(40px); }
+    .zone-side.R.active { transform: translateY(-50%) translateX(0); }
+    .zone-lineup { left: 50%; width: 90vw; padding: 26px 22px; }
+    .zone-cta { left: 50%; width: 90vw; padding: 32px 24px; }
+    .zone-why { left: 5vw; right: 5vw; max-width: 90vw; }
+    .hero-name { font-size: clamp(64px, 18vw, 110px); }
+    .cta-btns { flex-direction: column; align-items: stretch; }
+    .set-ctr { left: 20px; bottom: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="lo-title">TOMORROWLAND</div>
+    <div class="lo-sub">Studio Lead &middot; WeAreOne.world &middot; Antwerp</div>
+    <div class="lo-bar"><div class="lo-fill"></div></div>
+</div>
+
+<div class="cur"     id="cur"></div>
+<div class="cur-dot" id="curDot"></div>
+
+<div class="corners">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+</div>
+
+<canvas id="plasma"></canvas>
+<div class="pbar" id="pbar"></div>
+
+<nav>
+    <div class="nav-mark">WEAREONE.WORLD</div>
+    <div class="nav-status">
+        <div class="live-dot"></div>
+        <span id="stageLabel">INTRO</span>
+    </div>
+</nav>
+
+<div class="bpm-meter">
+    <div class="bpm-lbl">Energy</div>
+    <div class="bpm-track"><div class="bpm-fill" id="bpmFill"></div></div>
+    <div class="bpm-val"><span id="bpmVal">128</span> bpm</div>
+</div>
+
+<!-- ZONE 0: HERO -->
+<div class="zone zone-hero active" data-zone="0">
+    <div class="hero-eyebrow">Studio Lead Application &middot; Antwerp</div>
+    <h1 class="hero-name">
+        <span class="solid">JAN</span>
+        <span class="ghost">LÖNNQVIST</span>
+    </h1>
+    <p class="hero-desc">
+        <strong>13 years building brand worlds at every scale.</strong>
+        From Helsinki prepress to European campaign direction — immersive in-store environments, spatial brand identity, and production leadership across 40+ markets. Built for the world's biggest stage.
+    </p>
+</div>
+
+<!-- ZONE 1: GLS — MAINSTAGE -->
+<div class="zone zone-side L" data-zone="1">
+    <div class="stage-lbl te">MAINSTAGE &middot; 2024 — Present</div>
+    <div class="z-period">Group Graphic Designer</div>
+    <h2 class="z-title">GLS GROUP</h2>
+    <p class="z-body">Brand creative across <span class="hl">40+ European countries</span> — art direction, campaign concepting, and production for one of Europe's largest logistics networks. Coordinating internal teams, agencies, and markets simultaneously. <span class="hl">Built AI-integrated creative workflows</span> from scratch. Group-level brand systems that hold at continental scale.</p>
+    <div class="z-tags">
+        <span class="tag te">Art Direction</span><span class="tag te">40+ Markets</span>
+        <span class="tag">Brand Systems</span><span class="tag">Campaign</span>
+    </div>
+</div>
+
+<!-- ZONE 2: RITUALS — SOUTH STAGE (most relevant) -->
+<div class="zone zone-side R" data-zone="2">
+    <div class="stage-lbl pk">SOUTH STAGE &middot; Sep 2022 – Feb 2024</div>
+    <div class="z-period">Visual Specialist</div>
+    <h2 class="z-title">RITUALS<br>COSMETICS</h2>
+    <p class="z-body"><span class="hl">Immersive in-store environment design</span> across thousands of global retail touchpoints. Seasonal campaign rollouts — Hammam, Legend of the Dragon — from concept through POS production. <span class="hl">Translating brand worlds into physical space.</span> The same design-to-environment pipeline Tomorrowland operates at 400,000-person scale.</p>
+    <div class="z-tags">
+        <span class="tag pk">Environment Design</span><span class="tag pk">Spatial Brand</span>
+        <span class="tag">POS</span><span class="tag">Retail</span>
+    </div>
+</div>
+
+<!-- ZONE 3: HELLOFRESH — AREA X -->
+<div class="zone zone-side L" data-zone="3">
+    <div class="stage-lbl yw">AREA X &middot; Apr – Sep 2022</div>
+    <div class="z-period">Creative / DTP Lead</div>
+    <h2 class="z-title">HELLO<br>FRESH</h2>
+    <p class="z-body"><span class="hl">Led a team of three</span> producing weekly campaign output across Benelux and France — resource allocation, quality control, and cross-market delivery at high volume. <span class="hl">Building people and process simultaneously</span> is the Studio Lead job description.</p>
+    <div class="z-tags">
+        <span class="tag yw">Team Lead</span><span class="tag yw">Benelux &amp; France</span>
+        <span class="tag">Production</span><span class="tag">DTP</span>
+    </div>
+</div>
+
+<!-- ZONE 4: DHL — FREEDOM STAGE -->
+<div class="zone zone-side R" data-zone="4">
+    <div class="stage-lbl or">FREEDOM STAGE &middot; Feb – Aug 2024</div>
+    <div class="z-period">Senior Graphic Designer</div>
+    <h2 class="z-title">DHL<br>CAMPAIGNS</h2>
+    <p class="z-body"><span class="hl">Multi-market campaign production</span> across 12+ countries and 26 locations. Launch campaign hit <span class="hl">20% of targeted leads in month one</span>. Paid media, OOH, digital — moving fast at global scale with senior accountability and zero hand-holding.</p>
+    <div class="z-tags">
+        <span class="tag or">12+ Markets</span><span class="tag or">OOH</span>
+        <span class="tag">Paid Media</span><span class="tag">Production</span>
+    </div>
+</div>
+
+<!-- ZONE 5: LINEUP — skills as festival poster -->
+<div class="zone zone-lineup" data-zone="5">
+    <div class="lineup-hdr">WHAT I BUILD</div>
+    <div class="lineup-row">
+        <span class="act xl">BRAND SYSTEMS</span>
+    </div>
+    <div class="lineup-row">
+        <span class="act xl">ART DIRECTION</span>
+    </div>
+    <div class="lineup-div">&middot;</div>
+    <div class="lineup-row">
+        <span class="act lg">SPATIAL IDENTITY</span>
+        <span class="act lg">TEAM LEADERSHIP</span>
+    </div>
+    <div class="lineup-div">&middot;</div>
+    <div class="lineup-row">
+        <span class="act md">Environment Design</span>
+        <span class="act md">POS Production</span>
+        <span class="act md">Campaign Direction</span>
+    </div>
+    <div class="lineup-div">&middot;</div>
+    <div class="lineup-row">
+        <span class="act sm">Adobe CC</span>
+        <span class="act sm">Figma</span>
+        <span class="act sm">SketchUp</span>
+        <span class="act sm">AI Workflows</span>
+        <span class="act sm">Print Production</span>
+    </div>
+</div>
+
+<!-- ZONE 6: WHY TOMORROWLAND -->
+<div class="zone zone-why" data-zone="6">
+    <div class="stage-lbl pk">Why Tomorrowland</div>
+    <h2 class="z-title">THE WORLD<br>IS THE STAGE</h2>
+    <p class="z-body">Tomorrowland doesn't make graphics — it <span class="hl">builds worlds</span>. That's the work I want to do.<br><br>I've spent 13 years translating brand vision into physical reality — in-store environments that feel like entering another universe, campaign systems holding across 40 markets, production teams built from scratch.<br><br>Rituals taught me to <span class="hl">design at the intersection of emotion and space</span>. GLS taught me <span class="hl">production leadership at continental scale</span>. The Studio Lead role is about making the impossible feel inevitable — and that's the only kind of work I want to do.</p>
+</div>
+
+<!-- ZONE 7: CTA -->
+<div class="zone zone-cta" data-zone="7">
+    <div class="cta-eyebrow">Let's Build</div>
+    <h2 class="cta-title">SEE YOU<br>ON STAGE</h2>
+    <p class="cta-body">Ready to lead WeAreOne.world's design studio from Antwerp — 13 years of brand, environment, and production leadership, brought to the world's greatest stage.</p>
+    <div class="cta-btns">
+        <a href="https://definitelynotjan.github.io/Portfolio/" target="_blank" class="btn btn-p">View Portfolio</a>
+        <a href="mailto:jan.lonnqvist@windowslive.com" class="btn btn-s">Get in Touch</a>
+    </div>
+</div>
+
+<div class="set-ctr"><span class="n" id="zoneNum">01</span><span id="zoneNameEl">INTRO</span></div>
+<div class="scroll-hint" id="scrollHint">Scroll<div class="scroll-line"></div></div>
+
+<div id="scroll-spacer"></div>
+
+<script>
+/* ── PLASMA SHADER (raw WebGL GLSL) ─────────────────────────── */
+const canvas = document.getElementById('plasma');
+const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+
+const VS_SRC = `
+attribute vec2 a_pos;
+void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+`;
+
+const FS_SRC = `
+precision mediump float;
+uniform float u_time;
+uniform float u_scroll;
+uniform vec2  u_res;
+
+#define PI 3.14159265358979
+
+vec3 hsv2rgb(vec3 c) {
+    vec4 K = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
+    vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+}
+
+float plasma(vec2 p, float t) {
+    float v = 0.0;
+    v += sin(p.x * 2.2 + t * 0.9);
+    v += sin(p.y * 1.9 + t * 0.6);
+    v += sin((p.x + p.y) * 1.6 + t * 0.5);
+    v += sin(length(p) * 3.8 - t * 1.2);
+    v += sin(p.x * 0.8 - p.y * 1.5 + t * 0.7);
+    v += cos(length(p - vec2(sin(t*0.35)*2.2, cos(t*0.28)*2.2)) * 2.8);
+    return v;
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy / u_res) * 2.0 - 1.0;
+    uv.x *= u_res.x / u_res.y;
+
+    float s = u_scroll;
+    float t = u_time * 0.22;
+
+    float warp = 0.14 + s * 0.16;
+    uv += vec2(
+        sin(uv.y * 1.7 + t * 0.8 + s * 5.0) * warp,
+        cos(uv.x * 1.4 + t * 0.55 + s * 4.0) * warp
+    );
+
+    float v = plasma(uv, t + s * 6.0);
+    v = (v / 6.0) * 0.5 + 0.5;
+
+    float hue = mod(s * 0.75 + t * 0.018 + v * 0.52, 1.0);
+    float sat = 0.88 + sin(v * PI) * 0.12;
+    float bri = 0.28 + sin(v * PI * 2.0) * 0.13 + sin(t * 1.4 + v * 9.0) * 0.04;
+
+    vec3 col = hsv2rgb(vec3(hue, sat, bri));
+
+    float vig = 1.0 - length(gl_FragCoord.xy / u_res - 0.5) * 0.65;
+    col *= vig;
+
+    gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+function makeShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, makeShader(gl.VERTEX_SHADER,   VS_SRC));
+gl.attachShader(prog, makeShader(gl.FRAGMENT_SHADER, FS_SRC));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const aPos = gl.getAttribLocation(prog, 'a_pos');
+gl.enableVertexAttribArray(aPos);
+gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+const uTime   = gl.getUniformLocation(prog, 'u_time');
+const uScroll = gl.getUniformLocation(prog, 'u_scroll');
+const uRes    = gl.getUniformLocation(prog, 'u_res');
+
+function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ── ZONES ──────────────────────────────────────────────────── */
+const ZONES = [
+    { id:0, pct:[0.00, 0.11], name:'INTRO' },
+    { id:1, pct:[0.13, 0.25], name:'MAINSTAGE' },
+    { id:2, pct:[0.27, 0.40], name:'SOUTH STAGE' },
+    { id:3, pct:[0.42, 0.53], name:'AREA X' },
+    { id:4, pct:[0.55, 0.65], name:'FREEDOM STAGE' },
+    { id:5, pct:[0.67, 0.78], name:'THE LINEUP' },
+    { id:6, pct:[0.80, 0.89], name:'BACKSTAGE' },
+    { id:7, pct:[0.91, 1.00], name:'FINALE' },
+];
+const zoneEls = document.querySelectorAll('.zone');
+let scrollPct = 0;
+let activeId  = 0;
+
+function getScrollPct() {
+    const max = document.body.scrollHeight - window.innerHeight;
+    return max > 0 ? window.scrollY / max : 0;
+}
+
+function updateZones(pct) {
+    let hit = -1;
+    for (const z of ZONES) {
+        if (pct >= z.pct[0] && pct <= z.pct[1]) { hit = z.id; break; }
+    }
+    if (hit !== activeId) {
+        zoneEls.forEach(el => el.classList.remove('active'));
+        if (hit >= 0) {
+            const el = document.querySelector('[data-zone="' + hit + '"]');
+            if (el) el.classList.add('active');
+        }
+        activeId = hit;
+        const info = ZONES.find(z => z.id === hit);
+        if (info) {
+            document.getElementById('zoneNum').textContent    = String(hit + 1).padStart(2,'0');
+            document.getElementById('zoneNameEl').textContent = info.name;
+            document.getElementById('stageLabel').textContent = info.name;
+        }
+    }
+    const bpm = Math.round(128 + pct * 46);
+    document.getElementById('bpmVal').textContent   = bpm;
+    document.getElementById('bpmFill').style.height = (pct * 100) + '%';
+    document.getElementById('pbar').style.width     = (pct * 100) + '%';
+    if (pct > 0.03) document.getElementById('scrollHint').classList.add('hidden');
+    else            document.getElementById('scrollHint').classList.remove('hidden');
+}
+
+window.addEventListener('scroll', () => {
+    scrollPct = getScrollPct();
+    updateZones(scrollPct);
+}, { passive: true });
+
+setTimeout(() => {
+    document.querySelector('[data-zone="0"]').classList.add('active');
+}, 120);
+
+/* ── RENDER LOOP ────────────────────────────────────────────── */
+let startTs = null;
+function render(ts) {
+    if (!startTs) startTs = ts;
+    gl.uniform1f(uTime,   (ts - startTs) / 1000);
+    gl.uniform1f(uScroll, scrollPct);
+    gl.uniform2f(uRes,    canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+/* ── CURSOR ─────────────────────────────────────────────────── */
+const curEl = document.getElementById('cur');
+const dotEl = document.getElementById('curDot');
+let mx=0, my=0, cx=0, cy=0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => curEl.classList.add('hv'));
+    el.addEventListener('mouseleave', () => curEl.classList.remove('hv'));
+});
+(function curLoop() {
+    cx += (mx - cx) * 0.11;
+    cy += (my - cy) * 0.11;
+    curEl.style.left = cx + 'px';
+    curEl.style.top  = cy + 'px';
+    dotEl.style.left = mx + 'px';
+    dotEl.style.top  = my + 'px';
+    requestAnimationFrame(curLoop);
+})();
+
+/* ── LOADER ─────────────────────────────────────────────────── */
+setTimeout(() => document.getElementById('loader').classList.add('done'), 2600);
+
+/* ── PROTECTION ─────────────────────────────────────────────── */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['s','u','c'].includes(e.key.toLowerCase()))
+        e.preventDefault();
+});
+</script>
+</body>
+</html>
